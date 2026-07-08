@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger & Clear — Monthly Expense Tracker & Debt Clearer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper: #E7E3D5;
+    --paper-raised: #F1EDE1;
+    --ink: #232F29;
+    --ink-soft: #5B6660;
+    --rule: #C6BFA9;
+    --band: #24312C;
+    --band-2: #1B2521;
+    --green: #3F6B52;
+    --green-soft: #E1E8DF;
+    --rust: #A6402F;
+    --rust-soft: #F3E2DD;
+    --brass: #B08636;
+    --white: #FBFAF6;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(90,90,60,0.05) 28px);
+  }
+  .num{ font-family:'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+  a{color:inherit;}
+
+  .band{
+    background: linear-gradient(180deg, var(--band), var(--band-2));
+    color: var(--white);
+    padding: 28px 20px 34px;
+    position: relative;
+    overflow:hidden;
+  }
+  .band::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:0; height:6px;
+    background: repeating-linear-gradient(90deg, var(--brass) 0 10px, transparent 10px 20px);
+    opacity:.55;
+  }
+  .band-inner{ max-width:1040px; margin:0 auto; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    color:#C9B98A; margin:0 0 8px;
+  }
+  .band h1{
+    font-family:'Fraunces', serif; font-weight:600; font-style:italic;
+    font-size: clamp(28px, 4.4vw, 40px);
+    margin:0 0 6px; letter-spacing:-.01em;
+  }
+  .band p{ margin:0; color:#B9C2BC; font-size:14px; max-width:520px; }
+
+  .wrap{ max-width:1040px; margin:0 auto; padding: 26px 20px 80px; }
+  .grid{ display:grid; grid-template-columns: 1.15fr 1fr; gap:22px; align-items:start; }
+  @media (max-width: 860px){ .grid{ grid-template-columns: 1fr; } }
+
+  .card{
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    padding: 20px 20px 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.03);
+  }
+  .card h2{
+    font-family:'Fraunces', serif; font-weight:600; font-size:19px;
+    margin:0 0 4px; color:var(--ink);
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .card h2 .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:.1em;
+    text-transform:uppercase; color:var(--ink-soft); font-weight:500;
+  }
+  .card .sub{ color:var(--ink-soft); font-size:12.5px; margin:0 0 16px; }
+
+  .summary{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:1px;
+    background: var(--rule); border:1px solid var(--rule); border-radius:var(--radius);
+    overflow:hidden; margin-bottom:20px;
+  }
+  .summary .cell{ background: var(--paper-raised); padding:14px 16px; }
+  .summary .cell .lbl{ font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-soft); margin-bottom:6px; }
+  .summary .cell .val{ font-size:20px; font-weight:600; }
+  .summary .cell .val.neg{ color:var(--rust); }
+  .summary .cell .val.pos{ color:var(--green); }
+  @media (max-width:520px){ .summary{ grid-template-columns:1fr; } }
+
+  .form-row{ display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; }
+  .field{ display:flex; flex-direction:column; gap:5px; flex:1; min-width:110px; }
+  .field.small{ flex: 0 1 90px; }
+  .field label{ font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-soft); }
+  input, select{
+    font-family:'IBM Plex Sans', sans-serif; font-size:14px;
+    padding:8px 10px; border:1px solid var(--rule); border-radius:2px;
+    background:var(--white); color:var(--ink);
+  }
+  input.num-input, select{ font-family:'IBM Plex Mono', monospace; }
+  input:focus, select:focus, button:focus{
+    outline:2px solid var(--brass); outline-offset:1px;
+  }
+  button{
+    font-family:'IBM Plex Sans', sans-serif; font-size:13.5px; font-weight:500;
+    cursor:pointer; border-radius:2px; border:1px solid transparent;
+    padding:9px 14px; transition: transform .08s ease;
+  }
+  button:active{ transform: translateY(1px); }
+  .btn-primary{ background: var(--ink); color: var(--white); }
+  .btn-primary:hover{ background:#1a2420; }
+  .btn-ghost{ background: transparent; border-color:var(--rule); color:var(--ink); }
+  .btn-ghost:hover{ background: rgba(0,0,0,.04); }
+  .btn-danger{ background: transparent; color:var(--rust); border:none; font-size:16px; padding:2px 6px; line-height:1; }
+  .btn-danger:hover{ background: var(--rust-soft); border-radius:2px; }
+  .btn-text{ background:none; border:none; color:var(--ink-soft); font-size:11.5px; text-decoration:underline; padding:2px 0; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  thead th{
+    text-align:left; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em;
+    color:var(--ink-soft); font-weight:600; padding:6px 8px; border-bottom:1px solid var(--ink);
+  }
+  tbody td{ padding:8px; border-bottom: 1px dashed var(--rule); vertical-align:middle; }
+  tbody tr:hover{ background: rgba(0,0,0,.02); }
+  td.amt{ text-align:right; color:var(--rust); }
+  td.bal{ text-align:right; font-weight:600; }
+  .cat-pill{
+    font-size:10.5px; padding:2px 7px; border-radius:20px; background: var(--green-soft);
+    color: var(--green); font-family:'IBM Plex Mono', monospace;
+  }
+  .empty-row td{ text-align:center; color:var(--ink-soft); padding:22px 8px; font-style:italic; }
+
+  .cat-bar-row{ margin-bottom:9px; }
+  .cat-bar-row .top{ display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; }
+  .cat-bar-row .track{ height:7px; background: var(--rule); border-radius:4px; overflow:hidden; }
+  .cat-bar-row .fill{ height:100%; background: var(--ink); border-radius:4px; }
+
+  /* ---- Debts (simplified) ---- */
+  .debt-card{
+    border:1px solid var(--rule); border-radius:2px; padding:13px 14px; margin-bottom:12px;
+    background: var(--white);
+  }
+  .debt-card .head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .debt-card .name{ font-weight:600; font-size:14.5px; }
+  .debt-card .meta{ font-size:11.5px; color:var(--ink-soft); margin-bottom:8px; }
+  .debt-card .track{ height:9px; background:var(--rule); border-radius:5px; overflow:hidden; margin-bottom:10px; }
+  .debt-card .fill{ height:100%; background: linear-gradient(90deg, var(--green), #6E9A7C); }
+  .paylog{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .paylog input[type=number]{ width:100px; padding:6px 8px; font-size:12.5px; }
+  .paylog input[type=date]{ width:130px; padding:6px 8px; font-size:12.5px; }
+  .paylog button{ padding:6px 10px; font-size:12px; }
+  .paylog-title{ font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); margin:10px 0 6px; }
+
+  .debt-history{ margin-top:10px; border-top:1px dashed var(--rule); padding-top:8px; }
+  .debt-history .hrow{ display:flex; justify-content:space-between; font-size:12px; padding:3px 0; }
+  .debt-history .hrow .d{ color:var(--ink-soft); }
+  .debt-history .hrow .a{ color:var(--green); }
+  .debt-history .toggle{ margin-top:2px; }
+
+  .stamp-zone{ display:flex; justify-content:center; padding: 8px 0 4px; }
+  .stamp{
+    border: 3px solid var(--rust);
+    color: var(--rust);
+    border-radius: 50%;
+    width: 168px; height:168px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    transform: rotate(-9deg);
+    font-family:'IBM Plex Mono', monospace;
+    text-align:center;
+    position:relative;
+    opacity:.92;
+  }
+  .stamp::before{
+    content:""; position:absolute; inset:6px; border:1px solid var(--rust); border-radius:50%;
+  }
+  .stamp .l1{ font-size:10px; letter-spacing:.14em; text-transform:uppercase; margin-bottom:4px;}
+  .stamp .l2{ font-size:19px; font-weight:700; line-height:1.15; padding:0 10px;}
+  .stamp .l3{ font-size:10px; letter-spacing:.1em; margin-top:4px; }
+  .stamp.clear{ border-color: var(--green); color: var(--green); }
+  .stamp.clear::before{ border-color: var(--green); }
+
+  .footnote{ font-size:11px; color:var(--ink-soft); text-align:center; margin-top:6px; }
+
+  .loading-screen{
+    display:flex; align-items:center; justify-content:center; min-height:220px;
+    color: var(--white); font-family:'IBM Plex Mono', monospace; font-size:13px;
+  }
+  .reset-link{
+    display:block; text-align:center; font-size:11px; color:var(--ink-soft);
+    margin-top:18px; text-decoration:underline; cursor:pointer; background:none; border:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="band">
+  <div class="band-inner">
+    <p class="eyebrow">Personal ledger · updates live</p>
+    <h1>Ledger &amp; Clear</h1>
+    <p>Log what you spend, watch your balance move, and chip away at what you owe — day by day, week by week, or month by month.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app">
+  <div class="loading-screen">Opening the ledger…</div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'ledger-and-clear-state';
+
+  let state = {
+    income: 0,
+    expenses: [],   // {id, name, category, amount, date}
+    debts: []       // {id, name, original, current, log:[{id, amount, date}], historyOpen:false}
+  };
+
+  const app = document.getElementById('app');
+  const fmt = n => (isNaN(n) ? 0 : n).toLocaleString('en-IN', {maximumFractionDigits:0});
+  const money = n => '₹' + fmt(Math.round(n));
+  const uid = () => Math.random().toString(36).slice(2,9);
+  const todayStr = () => new Date().toISOString().slice(0,10);
+
+  async function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+      }
+    }catch(e){ /* no saved state yet */ }
+    render();
+  }
+
+  async function save(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.error('Could not save', e); }
+  }
+
+  function totalExpenses(){ return state.expenses.reduce((s,e)=>s+Number(e.amount||0),0); }
+  function totalDebt(){ return state.debts.reduce((s,d)=>s+Number(d.current||0),0); }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ---------- RENDER ----------
+  function render(){
+    const exp = totalExpenses();
+    const balance = Number(state.income||0) - exp;
+    const debtTotal = totalDebt();
+
+    const catMap = {};
+    state.expenses.forEach(e => { catMap[e.category] = (catMap[e.category]||0) + Number(e.amount||0); });
+    const catEntries = Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
+
+    const sortedExpenses = [...state.expenses].sort((a,b)=> (a.date||'').localeCompare(b.date||'') || 0);
+    let running = Number(state.income||0);
+    const rowsWithBalance = sortedExpenses.map(e => { running -= Number(e.amount||0); return {...e, runningBalance: running}; });
+
+    app.innerHTML = `
+      <div class="summary">
+        <div class="cell"><div class="lbl">Monthly income</div><div class="val num">${money(state.income)}</div></div>
+        <div class="cell"><div class="lbl">Spent so far</div><div class="val num neg">${money(exp)}</div></div>
+        <div class="cell"><div class="lbl">Remaining balance</div><div class="val num ${balance<0?'neg':'pos'}">${money(balance)}</div></div>
+      </div>
+
+      <div class="grid">
+        <div class="col-left">
+
+          <div class="card">
+            <h2>Income <span class="tag">set once, edit anytime</span></h2>
+            <p class="sub">This is what your balance is calculated from.</p>
+            <div class="form-row">
+              <div class="field">
+                <label for="income-input">Monthly income (₹)</label>
+                <input id="income-input" class="num-input" type="number" min="0" inputmode="decimal" value="${state.income||''}" placeholder="e.g. 60000">
+              </div>
+              <div class="field" style="flex:0 0 auto; align-self:flex-end;">
+                <button class="btn-primary" id="save-income-btn">Save income</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Expense ledger</h2>
+            <p class="sub">Every entry you add below updates your balance and category totals instantly.</p>
+            <form id="expense-form">
+              <div class="form-row">
+                <div class="field" style="flex:1.4;">
+                  <label for="e-name">What for</label>
+                  <input id="e-name" type="text" placeholder="Groceries, rent, coffee…" required>
+                </div>
+                <div class="field">
+                  <label for="e-cat">Category</label>
+                  <select id="e-cat">
+                    <option>Housing</option>
+                    <option>Food</option>
+                    <option>Transport</option>
+                    <option>Utilities</option>
+                    <option>Debt payment</option>
+                    <option>Health</option>
+                    <option>Entertainment</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="field small">
+                  <label for="e-amount">Amount</label>
+                  <input id="e-amount" class="num-input" type="number" min="0" step="1" required placeholder="0">
+                </div>
+                <div class="field small">
+                  <label for="e-date">Date</label>
+                  <input id="e-date" type="date" value="${todayStr()}">
+                </div>
+                <div class="field" style="flex:0 0 auto; align-self:flex-end;">
+                  <button type="submit" class="btn-primary">Add entry</button>
+                </div>
+              </div>
+            </form>
+
+            ${catEntries.length ? `
+              <div style="margin:16px 0 4px;">
+                ${catEntries.map(([cat, amt]) => `
+                  <div class="cat-bar-row">
+                    <div class="top"><span>${cat}</span><span class="num">${money(amt)}</span></div>
+                    <div class="track"><div class="fill" style="width:${exp>0 ? Math.round(amt/exp*100):0}%"></div></div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <table style="margin-top:14px;">
+              <thead>
+                <tr><th>Date</th><th>Item</th><th>Category</th><th style="text-align:right;">Debit</th><th style="text-align:right;">Balance</th><th></th></tr>
+              </thead>
+              <tbody>
+                ${rowsWithBalance.length ? rowsWithBalance.map(e => `
+                  <tr>
+                    <td class="num">${e.date || '—'}</td>
+                    <td>${escapeHtml(e.name)}</td>
+                    <td><span class="cat-pill">${e.category}</span></td>
+                    <td class="amt num">-${money(e.amount)}</td>
+                    <td class="bal num">${money(e.runningBalance)}</td>
+                    <td><button class="btn-danger" data-del-expense="${e.id}" aria-label="Delete entry">✕</button></td>
+                  </tr>
+                `).join('') : `<tr class="empty-row"><td colspan="6">No entries yet — add your first expense above.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+
+        </div>
+
+        <div class="col-right">
+
+          <div class="card">
+            <h2>Debt clearer</h2>
+            <p class="sub">Add a debt with what's pending, then log each payment as you make it — daily, weekly, or monthly.</p>
+
+            <form id="debt-form">
+              <div class="form-row">
+                <div class="field" style="flex:1.5;">
+                  <label for="d-name">Debt title</label>
+                  <input id="d-name" type="text" placeholder="Credit card, loan, friend…" required>
+                </div>
+                <div class="field">
+                  <label for="d-balance">Pending amount</label>
+                  <input id="d-balance" class="num-input" type="number" min="0" required placeholder="0">
+                </div>
+                <div class="field" style="flex:0 0 auto; align-self:flex-end;">
+                  <button type="submit" class="btn-primary">Add debt</button>
+                </div>
+              </div>
+            </form>
+
+            ${state.debts.length ? state.debts.map(d => {
+              const pct = d.original>0 ? Math.min(100, Math.round(((d.original-d.current)/d.original)*100)) : 0;
+              const log = (d.log||[]).slice().sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+              const historyOpen = !!d.historyOpen;
+              return `
+              <div class="debt-card">
+                <div class="head">
+                  <span class="name">${escapeHtml(d.name)}</span>
+                  <button class="btn-danger" data-del-debt="${d.id}" aria-label="Remove debt">✕</button>
+                </div>
+                <div class="meta">${money(d.current)} pending of ${money(d.original)} started · ${pct}% cleared</div>
+                <div class="track"><div class="fill" style="width:${pct}%"></div></div>
+
+                <div class="paylog-title">Log a payment</div>
+                <form class="paylog" data-pay-debt="${d.id}">
+                  <input type="number" min="0" placeholder="Minus amount" required>
+                  <input type="date" value="${todayStr()}">
+                  <button type="submit" class="btn-ghost">Update</button>
+                </form>
+
+                ${log.length ? `
+                  <div class="debt-history">
+                    <button class="btn-text toggle" data-toggle-history="${d.id}">${historyOpen ? 'Hide payment history' : `Show payment history (${log.length})`}</button>
+                    ${historyOpen ? log.map(l => `
+                      <div class="hrow"><span class="d">${l.date}</span><span class="a num">-${money(l.amount)}</span></div>
+                    `).join('') : ''}
+                  </div>
+                ` : ''}
+              </div>
+            `; }).join('') : `<p class="sub" style="margin-top:14px;">No debts on record. Add one above to start tracking it down to zero.</p>`}
+
+            <div class="stamp-zone">
+              ${renderStamp(debtTotal)}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <button class="reset-link" id="reset-btn">Clear all my ledger data</button>
+    `;
+
+    bindEvents();
+  }
+
+  function renderStamp(debtTotal){
+    if(debtTotal <= 0){
+      return `<div class="stamp clear"><div class="l1">Status</div><div class="l2">DEBT&nbsp;FREE</div><div class="l3">nothing owed</div></div>`;
+    }
+    return `<div class="stamp"><div class="l1">Still pending</div><div class="l2">${money(debtTotal)}</div><div class="l3">across all debts</div></div>`;
+  }
+
+  function bindEvents(){
+    const incomeBtn = document.getElementById('save-income-btn');
+    if(incomeBtn) incomeBtn.addEventListener('click', () => {
+      const v = Number(document.getElementById('income-input').value) || 0;
+      state.income = v;
+      save(); render();
+    });
+
+    const expForm = document.getElementById('expense-form');
+    if(expForm) expForm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const name = document.getElementById('e-name').value.trim();
+      const category = document.getElementById('e-cat').value;
+      const amount = Number(document.getElementById('e-amount').value);
+      const date = document.getElementById('e-date').value || todayStr();
+      if(!name || !amount) return;
+      state.expenses.push({ id: uid(), name, category, amount, date });
+      save(); render();
+    });
+
+    document.querySelectorAll('[data-del-expense]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.expenses = state.expenses.filter(e => e.id !== btn.dataset.delExpense);
+        save(); render();
+      });
+    });
+
+    const debtForm = document.getElementById('debt-form');
+    if(debtForm) debtForm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const name = document.getElementById('d-name').value.trim();
+      const balance = Number(document.getElementById('d-balance').value);
+      if(!name || !balance) return;
+      state.debts.push({ id: uid(), name, original: balance, current: balance, log: [], historyOpen:false });
+      save(); render();
+    });
+
+    document.querySelectorAll('[data-del-debt]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.debts = state.debts.filter(d => d.id !== btn.dataset.delDebt);
+        save(); render();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-history]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const debt = state.debts.find(d => d.id === btn.dataset.toggleHistory);
+        if(debt){ debt.historyOpen = !debt.historyOpen; render(); }
+      });
+    });
+
+    document.querySelectorAll('[data-pay-debt]').forEach(form => {
+      form.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const amtInput = form.querySelector('input[type=number]');
+        const dateInput = form.querySelector('input[type=date]');
+        const amt = Number(amtInput.value);
+        const date = dateInput.value || todayStr();
+        if(!amt) return;
+        const id = form.dataset.payDebt;
+        const debt = state.debts.find(d => d.id === id);
+        if(debt){
+          debt.current = Math.max(0, Number(debt.current) - amt);
+          debt.log = debt.log || [];
+          debt.log.push({ id: uid(), amount: amt, date });
+          save(); render();
+        }
+      });
+    });
+
+    const resetBtn = document.getElementById('reset-btn');
+    if(resetBtn) resetBtn.addEventListener('click', async () => {
+      if(confirm('This clears your income, expenses and debts from this browser. Continue?')){
+        state = { income:0, expenses:[], debts:[] };
+        await save(); render();
+      }
+    });
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
